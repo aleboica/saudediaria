@@ -1,0 +1,95 @@
+# Prompt 6 — Fotos de Receitas e Pedidos Médicos + Google Agenda + Modo Médico
+
+Agora vamos implementar os dois recursos que tornam o **"Saúde Diária"** indispensável na rotina do idoso e na hora da consulta:
+1. **Fotografar Receitas e Pedidos Médicos** com leitura automática do texto e botão direto para colocar como tarefa/evento no **Google Agenda**;
+2. **Modo Médico ("Vou ao Médico")** + **Meu Perfil de Saúde**, reunindo todas as informações que o médico precisa ver em uma única tela super legível.
+
+---
+
+## Parte 1 — Tela "Receitas" (Câmera, OCR e Google Agenda)
+
+### Botão Principal em Destaque
+- Botão gigante no topo: **"📷 Tirar Foto de Receita ou Pedido Médico"**
+- Também oferecer a opção **"🖼️ Escolher foto da galeria"**
+- No celular, o botão da câmera deve usar `<input type="file" accept="image/*" capture="environment">` para abrir direto a câmera traseira.
+
+### Fluxo após tirar ou escolher a foto
+1. **Pré-visualização e compressão**:
+   - Exibir a foto em tamanho grande e legível (com opção de girar/ampliar).
+   - Comprimir e redimensionar a imagem no cliente (Canvas, ex: largura máxima 1200px, qualidade JPEG ~0.75) antes de salvar em `documentos_medicos.imagem_url`, garantindo leveza e rapidez no Neon.
+2. **Leitura automática do texto da foto (OCR local em português)**:
+   - Usar **Tesseract.js** (`por`) rodando localmente no navegador (100% seguro, gratuito e sem precisar expor nenhuma API Key privada no frontend!).
+   - Exibir indicador claro enquanto lê a imagem (*"Lendo a foto da receita/pedido..."*).
+   - Preencher automaticamente o campo `texto_extraido` e sugerir de forma inteligente:
+     - **Tipo do documento**: *Receita*, *Pedido Médico*, *Exame*, *Laudo* ou *Outro*
+     - **Título / Tarefa** (ex: *"Pedido de exame — Hemograma"*, *"Receita médica"*)
+     - **Data / Prazo** (se identificar alguma data na imagem, ou sugerir amanhã às 09:00 para agendar)
+     - **Médico / Especialidade** (quando identificado no texto)
+   - Todos os campos ficam facilmente editáveis para o usuário ajustar em segundos se a letra do médico estiver difícil de ler!
+3. **Ações diretas após salvar (o grande diferencial!)**:
+   - **Botão Principal (Grande, destaque): "📅 Abrir no Google Agenda"**
+     - Reutiliza o gerador do Google Agenda (do Prompt 5) pré-preenchido com:
+       - Título da tarefa/lembrete (ex: *"Pedido Médico: Exame de sangue — Agendar/Realizar"*)
+       - Data e hora escolhidas pelo usuário (com seletor rápido antes de abrir, ex: *"Lembrar amanhã às 09:00"* ou escolher data/hora)
+       - Descrição contendo o texto extraído da receita/pedido, médico, especialidade e observações
+     - Abre direto o Google Agenda para o usuário confirmar com 1 toque e marca `enviado_google_agenda = true` no Neon!
+   - **Atalhos inteligentes opcionais**:
+     - Se o documento for **Pedido Médico / Exame**: botão **"🩺 Cadastrar também em Consultas/Exames"** (abre o formulário de consulta já pré-preenchido).
+     - Se o documento for **Receita**: botão **"💊 Cadastrar remédio desta receita"** (leva para o formulário de novo remédio já com o nome do médico preenchido).
+
+### Galeria de Receitas e Pedidos Salvos
+- Filtros grandes por tipo: *Todos*, *Receitas*, *Pedidos Médicos*, *Exames*, *Laudos*
+- Campo de busca por título, médico ou texto extraído
+- Cada item exibe miniatura da foto, tipo, título, data, médico e selo **"✓ Enviado ao Google Agenda"** quando aplicável
+- Ao clicar no documento:
+  - Abre visualização em tela cheia com **zoom na foto** (ideal para mostrar na farmácia, laboratório ou consultório)
+  - Exibe o texto extraído e os botões **"📅 Abrir no Google Agenda"**, **"Editar"** e **"Excluir"**
+
+---
+
+## Parte 2 — Tela "Modo Médico" (Cartão de Saúde para Consulta) + Perfil de Saúde
+
+Esta tela foi feita especificamente para o momento em que o idoso **vai ao médico** (ou precisa de atendimento de emergência): basta abrir e entregar o celular ao médico, ou imprimir/enviar por WhatsApp.
+
+### Abas da Tela
+- **Aba 1 (Padrão): "🩺 Mostrar ao Médico"** (visualização limpa, alto contraste e leitura imediata)
+- **Aba 2: "👤 Editar Meu Perfil de Saúde"** (formulário amigável que salva em `perfis_saude`)
+
+### Conteúdo da Aba "Mostrar ao Médico"
+Exibir tudo em cards muito claros, organizados em ordem de prioridade clínica:
+1. **Cabeçalho do Paciente**:
+   - Nome completo em destaque, **idade calculada automaticamente** pela data de nascimento, **tipo sanguíneo**, peso, altura, convênio médico e número da carteirinha.
+2. **⚠️ Alergias (Destaque Vermelho no topo)**:
+   - Se houver alergias cadastradas, exibir em card vermelho de alto contraste para o médico ver imediatamente. Se não houver, exibir *"Nenhuma alergia registrada"*.
+3. **Condições de Saúde**:
+   - Etiquetas claras (ex: *Hipertensão*, *Diabetes*, *Colesterol alto*) + observações médicas gerais.
+4. **💊 Todos os Remédios em Uso Atual**:
+   - Carregados automaticamente da tabela `medicamentos` (`ativo = true`)!
+   - Tabela/lista muito legível com: **Nome**, **Dosagem**, **Horários**, **Como toma** e **Para que serve**.
+   - Mostrar também a adesão recente (ex: quantas doses foram tomadas nos últimos 7 dias) para ajudar o médico a avaliar o tratamento.
+5. **📄 Receitas e Pedidos Recentes**:
+   - Lista rápida dos últimos documentos fotografados com botão **"Ver foto"** em 1 clique para o médico examinar na hora.
+6. **📅 Últimas Consultas Registradas**:
+   - Últimas consultas realizadas com data, especialidade, médico e anotações anteriores.
+7. **📞 Contato de Emergência**:
+   - Nome, parentesco e telefone grande com botão **"Ligar agora"** (`tel:`).
+8. **Botões de Ação no Topo**:
+   - **"🖨️ Imprimir / Salvar PDF"** (usando `window.print()` com estilos `@media print` limpos que ocultam menus e imprimem um resumo médico perfeito em folha A4)
+   - **"💬 Compartilhar no WhatsApp"** (gera um texto resumo organizado e abre `https://wa.me/?text=...` para enviar ao médico ou a um familiar)
+
+### Conteúdo da Aba "Editar Meu Perfil de Saúde"
+Formulário simples e bem espaçado para atualizar todos os campos de `perfis_saude`:
+- Dados pessoais: Nome, Data de nascimento, Tipo sanguíneo (A+, A-, B+, B-, AB+, AB-, O+, O-, Não sei), Peso (kg), Altura (cm)
+- Saúde: Condições de saúde (múltipla escolha: *Hipertensão*, *Diabetes*, *Colesterol alto*, *Problemas cardíacos*, *Asma*, *Artrose/Artrite*, *Hipotireoidismo*, *Osteoporose* + campo livre), Alergias (múltipla escolha: *Dipirona*, *Penicilina*, *AAS/Aspirina*, *Anti-inflamatórios*, *Iodo*, *Lactose*, *Glúten* + *"Nenhuma"* + campo livre), Observações médicas
+- Convênio: Nome do convênio / SUS e número da carteirinha
+- Contato de emergência: Nome do familiar/cuidador, Parentesco e Telefone
+- Botão grande **"Salvar Perfil de Saúde"** com mensagem clara de sucesso.
+
+## Regras importantes
+- Todos os dados integrados em tempo real com o Neon e protegidos por RLS.
+- Não usar nenhuma API Key privada no frontend (OCR 100% local com Tesseract.js e Google Agenda via link oficial `calendar.google.com/calendar/render`).
+- **Responsividade total (Celular, Tablet, Desktop e Impressão)**:
+  - **Câmera e upload**: no celular abre a câmera traseira (`capture="environment"`) ou galeria com 1 toque; no computador/tablet permite selecionar imagem do computador ou webcam sem quebrar o fluxo.
+  - **Galeria de receitas**: 1 coluna no celular, 2 colunas no tablet (`sm:grid-cols-2`) e 3 colunas no desktop (`xl:grid-cols-3`), com visualizador de foto em tela cheia responsivo e controles de zoom fáceis de tocar ou clicar.
+  - **Modo Médico**: leitura limpa e confortável tanto na tela vertical do celular (para entregar ao médico no consultório) quanto no tablet/computador e em folha A4 na impressão (`@media print`).
+- Manter acessibilidade máxima: letras grandes, alto contraste, botões largos e textos simples em português.

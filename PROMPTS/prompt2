@@ -1,0 +1,49 @@
+# Prompt 2 — Autenticação e Base Acessível (PWA)
+
+Vamos criar a base do aplicativo **"Saúde Diária"** e o sistema de autenticação. O sistema deve permitir que a pessoa (ou um familiar/cuidador configurando o celular para ela) crie uma conta e faça login. Use o Neon Auth que já está configurado no projeto `"SaudeDiaria"`.
+
+## Tela de Login
+- Campo de email (com rótulo grande e claro)
+- Campo de senha com botão visível **"Mostrar / Ocultar senha"** (facilita muito para idosos)
+- Botão grande **"Entrar"**
+- Link bem visível **"Não tem conta? Cadastre-se"**
+
+## Tela de Cadastro
+- Campo de nome completo
+- Campo de email
+- Campo de senha (com botão "Mostrar / Ocultar senha")
+- Campo de confirmar senha
+- Botão grande **"Criar conta"**
+- Link bem visível **"Já tem conta? Faça login"**
+
+## Regras importantes
+- Após o cadastro, criar automaticamente o registro inicial na tabela `perfis_saude` do Neon salvando `user_id`, `nome` e `email`
+- Após o login bem-sucedido, redirecionar para a tela inicial **"Hoje"**
+- Se o login falhar, exibir mensagem de erro clara, em português simples e acolhedor
+- A senha deve ter no mínimo 6 caracteres
+- Manter a sessão ativa permanentemente no navegador/celular para que o idoso não precise digitar email e senha toda vez que abrir o aplicativo
+- Se já estiver logado e tentar acessar a tela de login, redirecionar direto para a tela **"Hoje"**
+- Configurar suporte básico de **PWA** (`manifest.json`, meta tags mobile e ícones) para que o aplicativo possa ser instalado na tela inicial do celular como um app nativo
+
+## Stack
+- React + Vite
+- TypeScript
+- Tailwind CSS
+- Shadcn/UI
+- Lucide React (ícones claros e bem visíveis)
+- Neon Auth + Neon Data API
+
+## Design, Responsividade Total e Acessibilidade para Idosos
+- **Responsivo para qualquer tela onde o app for aberto**:
+  - **Celulares pequenos e grandes (320px–639px)**: layout em coluna única fluida, botões 100% da largura, campos fáceis de digitar com `inputMode` adequado e respeito às áreas seguras (`env(safe-area-inset-*)`) em modo PWA/iPhone/Android
+  - **Tablets (640px–1023px)**: cards centralizados com espaçamento confortável e leitura ampla tanto em retrato quanto em paisagem
+  - **Notebooks e Desktops (1024px+)**: contêiner bem proporcionado sem esticar demais linhas de texto
+  - **Zero rolagem horizontal** (`overflow-x-hidden`) em qualquer tamanho de tela, mesmo quando o usuário ativa a letra **Extra Grande**
+- **Alto contraste** e visual limpo, calmo e acolhedor:
+  - Fundo principal branco/gelo (`#F8FAFC`) com cards brancos e bordas suaves bem definidas
+  - Cor principal **Azul-petróleo / Saúde** (`#0F766E`) — transmite calma, confiança e excelente leitura
+  - Cor de confirmação ("Já tomei"): **Verde alto contraste** (`#16A34A`)
+  - Cor de adiamento ("Ainda não / Adiar 10 min"): **Âmbar/Laranja** (`#D97706`)
+  - Cor de alerta clínico (alergias / atenção): **Vermelho** (`#DC2626`)
+- Fontes grandes por padrão (mínimo 18px no texto principal) e botões altos (mínimo 48px–56px de altura) para facilitar o toque
+- Logotipo acolhedor com ícone de coração/saúde e o texto **"Saúde Diária"** no topo de ambas as telas

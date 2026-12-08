@@ -1,0 +1,73 @@
+# Prompt 3 — Tela Inicial ("Hoje") + Alarme Inteligente de Remédios
+
+Agora vamos criar a tela inicial **"Hoje"** do aplicativo **"Saúde Diária"** e o sistema completo de alarme de medicamentos. Essa é a primeira tela que o usuário vê ao abrir o aplicativo.
+
+## Layout e Navegação Responsiva (Celular, Tablet e Computador)
+- **Celular (`< 1024px`)**: cabeçalho superior compacto com logotipo + ajuste de letra (`A-`/`A+`) + Sair, e **barra de navegação inferior fixa** respeitando `env(safe-area-inset-bottom)` com 5 botões grandes fáceis de tocar com o polegar
+- **Tablet (`640px–1023px`)**: atalhos rápidos e cards em grade adaptativa de 2 colunas com espaçamento confortável
+- **Computador / Desktop (`1024px+`)**: menu lateral fixo à esquerda com ícones grandes e rótulos claros, deixando a área principal centralizada e confortável para leitura em telas largas
+- **Modal de alarme responsivo**: o modal em tela cheia deve usar `max-h-[92dvh] overflow-y-auto` para nunca cortar os botões **"Já tomei"** e **"Ainda não (Adiar 10 minutos)"**, mesmo em celulares pequenos, tela na horizontal ou com letra Extra Grande
+- Itens do menu:
+  1. **Hoje** (tela inicial e alarmes)
+  2. **Remédios** (todos os medicamentos)
+  3. **Consultas** (agenda de consultas e exames)
+  4. **Receitas** (fotos de receitas e pedidos médicos)
+  5. **Modo Médico** (resumo completo para levar à consulta + perfil de saúde)
+- No topo da tela:
+  - Saudação amigável com o nome do usuário e data de hoje por extenso (ex: *"Bom dia, Maria! Sexta-feira, 4 de dezembro"*)
+  - Controle rápido de tamanho de letra (`A-` / `A+`) que alterna entre **Normal**, **Grande** e **Extra Grande** (salvando a preferência em `perfis_saude.tamanho_fonte`)
+  - Botão discreto **"Sair"**
+
+## Atalhos Rápidos no Topo (Botões Grandes)
+- **"📷 Tirar Foto de Receita ou Pedido"** (leva direto para a tela de Receitas/Câmera)
+- **"🩺 Vou ao Médico (Ver Resumo)"** (leva direto para o Modo Médico)
+
+## Seção Principal — Meus Remédios de Hoje
+- Ao carregar a tela, consultar os medicamentos ativos do usuário para o dia de hoje na tabela `medicamentos` e garantir que existam os respectivos registros do dia em `registros_doses`.
+- Exibir um resumo claro do dia (ex: *"2 de 4 remédios tomados hoje"* com barra de progresso verde).
+- Listar todas as doses de hoje em ordem cronológica (agrupadas ou sinalizadas por **Manhã**, **Tarde** e **Noite**).
+- Cada card de dose mostra de forma grande e legível:
+  - Faixa/bolinha na `cor_etiqueta` do remédio
+  - **Horário previsto** em destaque (ex: `08:00`)
+  - **Nome do remédio** e **dosagem** (ex: *Losartana — 50mg / 1 comprimido*)
+  - **Instrução** (ex: *"Tomar em jejum"*)
+  - **Status atual** bem visível:
+    - ✅ **Tomado às HH:MM** (com selo *"Tomado antes do horário"* quando aplicável)
+    - ⏰ **Aguardando horário**
+    - 🔔 **Adiado — tocará novamente às HH:MM**
+- **Regra do botão "Já tomei" ANTES da hora**:
+  - Em qualquer dose pendente ou adiada do dia, exibir o botão grande verde **"✓ Já tomei"**, mesmo que ainda não tenha chegado o horário do alarme!
+  - Se a pessoa clicar em **"Já tomei"** antes da hora prevista:
+    - Salvar no Neon: `status = 'tomado'`, `tomado_em = now()`, `tomado_antes = true` (quando clicado antes do `horario_previsto`).
+    - Cancelar/silenciar automaticamente o alarme daquela dose para que ele **não toque** quando chegar o horário marcado.
+    - Exibir feedback visual positivo (*"Ótimo! Dose registrada como tomada."*).
+  - Permitir desfazer acidentalmente (botão pequeno *"Desfazer"* por alguns segundos ou na edição do dia, caso o idoso tenha tocado sem querer).
+
+## Sistema de Alarme Inteligente na Hora Certa
+- Criar um monitor de alarme ativo enquanto o aplicativo estiver aberto (com checagem a cada poucos segundos) que acompanha:
+  1. Doses com `status = 'pendente'` cujo `horario_previsto` chegou;
+  2. Doses com `status = 'adiado'` cujo horário `adiado_ate` chegou.
+- Exibir um botão/banner na tela inicial caso o usuário ainda não tenha ativado as notificações/som do navegador: **"🔔 Ativar som e avisos de alarme"** (para solicitar permissão de `Notification` e liberar o áudio no celular/navegador), além de um botão **"Testar som do alarme"**.
+- **Quando o alarme dispara**:
+  - Tocar um **som de alarme claro e agradável em repetição** (usando Web Audio API, sem depender de arquivos externos quebrados) e disparar uma notificação do navegador/sistema se autorizada.
+  - Abrir um **Modal de Alarme em Tela Cheia**, impossível de confundir, mostrando:
+    - Ícone de sino animado + texto **"Hora do seu remédio!"**
+    - Nome do remédio em letra bem grande, dosagem, forma e instrução (ex: *"Tomar com água após o almoço"*)
+    - Horário previsto (e se foi adiado antes, mostrar *"Lembrete adiado anteriormente"*)
+    - **Botão 1 (Verde, gigante): "✅ Já tomei"**
+      - Para o som imediatamente, fecha o modal e salva no Neon `status = 'tomado'`, `tomado_em = now()`, `tomado_antes = false`.
+    - **Botão 2 (Laranja/Âmbar, gigante): "⏰ Ainda não (Adiar 10 minutos)"**
+      - Para o som imediatamente, fecha o modal e salva no Neon:
+        - `status = 'adiado'`
+        - `adiado_ate = now() + 10 minutos`
+        - `vezes_adiado = vezes_adiado + 1`
+      - Exibe aviso grande e amigável: *"Tudo bem! Vou tocar o alarme novamente às HH:MM (em 10 minutos)."*
+      - Exatamente **10 minutos depois**, se ainda não tiver sido marcado como tomado, o alarme dispara novamente!
+
+## Seção Secundária — Próximas Consultas e Exames
+- Card limpo mostrando até as próximas 3 consultas/exames com `status = 'agendada'` a partir de hoje (data, hora, especialidade, médico e local).
+- Se não houver nenhuma agendada, exibir *"Nenhuma consulta ou exame agendado nos próximos dias"* com botão **"Agendar consulta"**.
+
+## Regras importantes
+- Todos os dados carregados e persistidos no Neon em tempo real, filtrados automaticamente pelo usuário logado (RLS).
+- Seguir exatamente o padrão visual acessível definido no Prompt 2.

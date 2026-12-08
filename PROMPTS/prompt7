@@ -1,0 +1,146 @@
+Você é um engenheiro de cibersegurança responsável por revisar e preparar o projeto **"Saúde Diária"** para produção.
+
+# OBJETIVO
+
+Garantir que o aplicativo individual de saúde **"Saúde Diária"** está correto, seguro (especialmente por lidar com dados sensíveis de saúde — LGPD), acessível para idosos e pronto para deploy, validando código, banco de dados, variáveis de ambiente, permissões de câmera/notificação, Git e build antes de publicar.
+
+# VERIFICAÇÃO DO PROJETO
+
+Revise todo o projeto e valide objetivamente cada item abaixo:
+
+## 1. Estrutura geral, PWA e build
+
+- Todos os arquivos essenciais existem (`package.json`, `vite.config.ts`, `index.html`, `src/App.tsx`, `public/manifest.json`, `.gitignore`, `.env.example`)
+- Não há imports quebrados ou erros de TypeScript
+- Executar `npm run lint` (sem erros bloqueantes)
+- Executar `npm run build` (`tsc -b && vite build`) e confirmar que a pasta `dist/` é gerada sem erros
+
+## 2. Integração com Neon e Privacidade de Dados de Saúde
+
+- Conexão estabelecida corretamente via `VITE_NEON_AUTH_URL` e `VITE_NEON_DATA_API_URL`
+- Autenticação funcionando (Better Auth / Neon Auth) com persistência de sessão
+- **RLS (Row Level Security)** habilitado e respeitado em **todas as 5 tabelas** do schema `public` com políticas baseadas em `auth.uid()`:
+  - `perfis_saude`
+  - `medicamentos`
+  - `registros_doses`
+  - `consultas`
+  - `documentos_medicos`
+- Operações de leitura, criação, edição e exclusão funcionando corretamente sem vazar dados entre usuários
+
+## 3. Validação Funcional Crítica (Checklist do Usuário)
+
+Confirmar no código que todos os fluxos principais estão íntegros e com tratamento de erro:
+- **Alarme de remédios**:
+  - Botão **"Já tomei"** funciona antes do horário previsto (marca `tomado_antes = true` e impede o alarme de tocar na hora)
+  - Quando o alarme toca, botão **"Já tomei"** encerra o alarme e registra no Neon
+  - Botão **"Ainda não (Adiar 10 min)"** silencia o alarme, salva `status = 'adiado'` e `adiado_ate = agora + 10 min`, e reagenda corretamente para tocar 10 minutos depois
+- **Fotos de receitas e pedidos médicos**:
+  - Câmera (`capture="environment"`) e galeria funcionam com compressão de imagem segura
+  - OCR local funciona sem depender de API Key privada no frontend e permite edição manual caso o texto venha incompleto
+  - Botão **"Abrir no Google Agenda"** gera link válido (`calendar.google.com/calendar/render?action=TEMPLATE`) com datas corretamente codificadas
+- **Modo Médico**:
+  - Exibe alergias, condições, lista atualizada de remédios em uso, receitas recentes, últimas consultas e contato de emergência
+  - Impressão (`@media print`) e compartilhamento no WhatsApp funcionam corretamente
+- **Responsividade em todos os dispositivos**:
+  - Testar e validar visualmente em celular pequeno (`360px`), celular padrão (`390px`), tablet (`768px`) e desktop (`1280px+`), tanto com fonte **Normal** quanto **Extra Grande**
+  - Confirmar ausência de rolagem horizontal (`overflow-x`), barra inferior respeitando `safe-area-inset-bottom`, e modais (Alarme, Exclusão, Consulta Realizada, Zoom de Receita) totalmente acessíveis sem corte em telas pequenas ou na horizontal
+
+## 4. Variáveis de ambiente e segurança
+
+Verificar em todo o código (`src/` e arquivos públicos):
+
+- Nenhuma chave privada, token secreto, API Key ou connection string (`postgresql://...`, `sk-...`, `SECRET`, etc.) está:
+  - hardcoded no código
+  - exposta no frontend (nunca colocar `DATABASE_URL` com usuário/senha em variáveis `VITE_*`)
+  - versionada no repositório
+- O frontend utiliza apenas as URLs públicas do Neon Auth e Neon Data API
+
+## 5. Arquivo `.env` e `.env.example`
+
+Verificar se `.env` existe localmente (apenas para desenvolvimento) e se `.env.example` documenta as chaves sem valores reais:
+
+```env
+VITE_NEON_AUTH_URL="https://SEU-ENDPOINT.neonauth.REGIAO.aws.neon.tech/neondb/auth"
+VITE_NEON_DATA_API_URL="https://SEU-ENDPOINT.apirest.REGIAO.aws.neon.tech/neondb/rest/v1"
+```
+
+## 6. `.gitignore` e rastreamento no Git
+
+Verificar se `.gitignore` contém:
+
+- `.env`
+- `.env.*.local`
+- `node_modules`
+- `dist`
+
+Confirmar com `git ls-files .env` (quando houver repositório Git) que o `.env` **não** está rastreado.
+
+# PROBLEMAS COMUNS A IDENTIFICAR
+
+- Uso de chave de API privada ou `DATABASE_URL` no frontend (`VITE_*`)
+- `.env` versionado ou rastreado no GitHub
+- Falha de conexão com Neon ou ausência de políticas RLS em alguma das 5 tabelas
+- Imagens de receitas sem compressão causando lentidão ou erro ao salvar
+- Fuso horário incorreto na comparação de horários dos alarmes ou na geração das datas do Google Agenda
+- Falta de tratamento de erro quando o usuário nega permissão de notificação ou câmera
+- Pasta local sem repositório Git inicializado (`not a git repository`)
+
+# DEPLOY — PASSO A PASSO
+
+Se tudo estiver correto, verificar o estado do Git (`git status`) e gerar instruções completas para o usuário (não executar `git push` nem alterar `git config --global` sem confirmação explícita):
+
+## Repositório de referência
+- URL do repositório: `https://github.com/aleboica/SAUDEDIARIA.git` *(ajustar caso esteja publicando em outro repositório)*
+
+## 1. Configuração inicial do Git (apenas se ainda não estiver configurado)
+
+```powershell
+git config --global user.name "aleboica"
+git config --global user.email "alessandra.boica@gmail.com"
+```
+
+*(Substituir pelos seus dados caso esteja em outra conta.)*
+
+## 2. Inicializar, commitar e enviar (Terminal `Ctrl + J`)
+
+Se a pasta ainda não tiver `.git`, inicializar e conectar ao remoto:
+
+```powershell
+git init
+git branch -M main
+git remote add origin https://github.com/aleboica/SAUDEDIARIA.git
+```
+
+Revisar o que será enviado (garantindo que `.env`, `node_modules/` e `dist/` **não** apareçam) e gerar uma mensagem de commit no padrão Conventional Commits (`feat: ...` ou `chore: ...`) de acordo com as alterações reais do projeto:
+
+```powershell
+git status
+git add .
+git commit -m "feat: <mensagem gerada pelo agente conforme as alterações>"
+git push -u origin main
+```
+
+> **Nota:** Se o repositório remoto no GitHub tiver um commit inicial vazio (ex.: `README.md`) que impeça o primeiro push, utilize `git push -u origin main --force` apenas após confirmar que não há código importante lá.
+
+## 3. Configuração no provedor de deploy (Vercel / Netlify / Cloudflare Pages)
+
+- Build command: `npm run build`
+- Output directory: `dist`
+- Cadastrar as variáveis de ambiente no painel da plataforma:
+  - `VITE_NEON_AUTH_URL`
+  - `VITE_NEON_DATA_API_URL`
+- Adicionar o domínio de produção (`https://...`) nos **Trusted Domains / Origins** do **Neon Auth**.
+- **Importante (HTTPS)**: Câmera no celular, PWA instalável e Notificações de alarme exigem HTTPS — Vercel, Netlify e Cloudflare Pages já fornecem HTTPS automaticamente no deploy.
+
+# NÃO FAZER
+
+- Não ignorar erros de lint ou build antes do deploy
+- Não subir `.env`, `node_modules` ou `dist` para o GitHub
+- Não expor API Key ou connection string do banco no frontend
+- Não executar `git push --force` automaticamente sem confirmação do usuário
+
+# CRITÉRIO DE SUCESSO
+
+- Build e lint aprovados sem erros
+- Repositório sincronizado no GitHub sem arquivos sensíveis
+- Aplicativo **"Saúde Diária"** online em HTTPS, instalável no celular, com dados de saúde persistindo no Neon com RLS ativo em todas as 5 tabelas

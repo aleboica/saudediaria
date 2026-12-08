@@ -1,0 +1,31 @@
+"Adicione o módulo Financeiro (estilo Agenda de Papel) ao aplicativo Saúde Diária (React, Vite, TypeScript, Tailwind CSS e Neon Postgres), mantendo a Agenda como a primeira tela exibida ao fazer login e como o ponto de integração entre os compromissos de saúde e as obrigações financeiras, com sincronização bidirecional ou pareamento com o Google Agenda.
+
+1. Visual e Experiência ('Cara de Agenda de Papel'):
+
+Use fundo claro levemente amarelado (tom papel creme suave, ex: #FAF6EA) com alto contraste em tinta escura (ex: #1E1B18), sem gráficos complexos nem termos técnicos ('O que pagar', 'Onde vai cair o dinheiro', 'Já paguei', 'Já recebi').
+
+Inclua botões grandes e visíveis no topo para A+ / A- que ajustem globalmente o tamanho das fontes da área financeira e da agenda (com base confortável a partir de 18px), além de botões altos (mínimo 56px) e fáceis de tocar.
+
+Inclua um botão 'Imprimir Folha do Mês' (window.print() com layout @media print limpo em formato de folha mensal) para deixar impresso na mesa ou na geladeira.
+
+2. Agenda na Entrada + Sincronização com Google Agenda:
+
+Ao abrir o app após o login, a tela inicial deve ser a Agenda, unificando consultas, exames, tarefas de receitas/compras e datas importantes do financeiro (vencimentos de contas e dias previstos de aluguéis), com opção de parear/sincronizar com o Google Agenda.
+
+3. Duas Abas Principais no Financeiro:
+
+Aba 1 - Contas a Pagar: exiba nome da conta, valor, data de vencimento e como/onde pagar (ex: Débito automático, Boleto por e-mail, PIX). Permita salvar link de pagamento, código de barras ou chave PIX com botão de copiar com 1 toque ou abrir link direto. Inclua o botão grande 'JÁ PAGUEI', que registra automaticamente a data do pagamento e risca o item da lista como na agenda de papel.
+
+Aba 2 - Aluguéis a Receber: liste imóvel ou inquilino, valor esperado, dia previsto, como vai receber (ex: Depósito da imobiliária, PIX direto) e em qual banco/conta vai cair. Inclua o botão grande 'JÁ RECEBI' para confirmar que o valor entrou no mês e marcar o item como concluído.
+
+4. Alertas no Topo, Repetição Mensal e Modo Ajudante:
+
+No topo da tela financeira, exiba cartões/faixas em cores claras e suaves destacando: Vence Hoje, Atrasado e Já Resolvido.
+
+Crie lógica de repetição mensal para contas fixas e aluguéis copiarem automaticamente para o mês seguinte sem precisar reescrever tudo manualmente.
+
+Implemente o Modo Ajudante: um modo/chave de acesso ou perfil familiar que permita cadastrar e editar contas, aluguéis, links e boletos à distância para que o idoso veja apenas uma tela limpa para conferir e apertar 'JÁ PAGUEI' ou 'JÁ RECEBI'.
+
+5. Tabelas no Neon Postgres:
+
+Crie e integre as tabelas financial_bills (contas a pagar, recorrência mensal, link/código/chave PIX, status e data de pagamento) e rental_incomes (aluguéis a receber, imóvel/inquilino, valor, dia previsto, forma de recebimento, banco de destino, recorrência mensal, status e data de recebimento), além do vínculo com a agenda e o pareamento com o Google Agenda."

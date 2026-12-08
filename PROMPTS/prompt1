@@ -1,0 +1,102 @@
+# Prompt 1 — Base do projeto + Neon completo
+
+Você vai criar o banco de dados para o aplicativo de saúde individual **"Saúde Diária"**, pensado para organizar a rotina de medicamentos, alarmes, consultas, exames, receitas médicas e informações de saúde de forma simples e acessível para idosos e seus familiares.
+
+Você tem acesso ao Neon via MCP e o projeto já foi criado com o nome de `"SaudeDiaria"` *(caso esteja com outro nome, liste os projetos disponíveis no Neon e confirme antes de executar)*. Crie toda a estrutura diretamente via MCP, sem necessidade de copiar SQL manualmente.
+
+Crie as seguintes tabelas no schema `public` com todos os campos abaixo:
+
+## Tabela `perfis_saude`
+- `id` (uuid, primary key, gerado automaticamente com `gen_random_uuid()`)
+- `user_id` (uuid, not null, unique — ID do usuário autenticado no Neon Auth)
+- `nome` (text, not null)
+- `email` (text, not null, unique)
+- `data_nascimento` (date)
+- `tipo_sanguineo` (text)
+- `peso` (numeric)
+- `altura` (numeric)
+- `condicoes_saude` (text array — ex: Hipertensão, Diabetes, Colesterol alto)
+- `alergias` (text array — alergias a medicamentos e alimentos)
+- `alergias_outros` (text)
+- `contato_emergencia_nome` (text)
+- `contato_emergencia_telefone` (text)
+- `contato_emergencia_parentesco` (text)
+- `convenio_medico` (text)
+- `numero_carteirinha` (text)
+- `observacoes_medicas` (text)
+- `tamanho_fonte` (text, default `'grande'` — opções: `'normal'`, `'grande'`, `'extra_grande'`)
+- `created_at` (timestamp with time zone, default `now()`)
+- `updated_at` (timestamp with time zone, default `now()`)
+
+## Tabela `medicamentos`
+- `id` (uuid, primary key, gerado automaticamente com `gen_random_uuid()`)
+- `user_id` (uuid, not null)
+- `nome` (text, not null — ex: Losartana, Metformina)
+- `dosagem` (text — ex: 50mg, 1 comprimido, 20 gotas)
+- `forma` (text — Comprimido, Cápsula, Gotas, Xarope, Injeção, Pomada, Outro)
+- `horarios` (text array, not null — ex: `['08:00', '20:00']`)
+- `frequencia` (text, default `'diario'` — `'diario'`, `'dias_alternados'`, `'dias_especificos'`, `'se_necessario'`)
+- `dias_semana` (text array — ex: `['seg', 'qua', 'sex']`, usado quando frequência for `'dias_especificos'`)
+- `uso_continuo` (boolean, default `true`)
+- `data_inicio` (date)
+- `data_fim` (date — opcional, para tratamentos com prazo determinado)
+- `instrucoes` (text — ex: "Tomar em jejum", "Tomar após o almoço")
+- `motivo` (text — ex: "Pressão alta", "Diabetes")
+- `medico_prescritor` (text)
+- `cor_etiqueta` (text, default `'#0F766E'` — cor para facilitar a identificação visual pelo idoso)
+- `ativo` (boolean, default `true`)
+- `created_at` (timestamp with time zone, default `now()`)
+
+## Tabela `registros_doses`
+- `id` (uuid, primary key, gerado automaticamente com `gen_random_uuid()`)
+- `user_id` (uuid, not null)
+- `medicamento_id` (uuid, not null, foreign key → `medicamentos.id` com `ON DELETE CASCADE`)
+- `data_dose` (date, not null)
+- `horario_previsto` (text, not null — formato `'HH:MM'`, ex: `'08:00'`)
+- `status` (text, not null, default `'pendente'` — opções: `'pendente'`, `'tomado'`, `'adiado'`, `'pulado'`)
+- `tomado_em` (timestamp with time zone — horário real em que o usuário confirmou "Já tomei")
+- `tomado_antes` (boolean, default `false` — marca se o usuário tomou antecipadamente antes do alarme tocar)
+- `adiado_ate` (timestamp with time zone — novo horário calculado ao clicar em "Ainda não", somando +10 minutos)
+- `vezes_adiado` (integer, default `0`)
+- `observacao` (text)
+- `created_at` (timestamp with time zone, default `now()`)
+- Criar restrição `UNIQUE (medicamento_id, data_dose, horario_previsto)` para evitar doses duplicadas no mesmo dia e horário.
+
+## Tabela `consultas`
+- `id` (uuid, primary key, gerado automaticamente com `gen_random_uuid()`)
+- `user_id` (uuid, not null)
+- `tipo` (text, not null, default `'Consulta'` — opções: `'Consulta'`, `'Exame'`, `'Retorno'`, `'Vacina'`)
+- `especialidade` (text, not null — ex: Cardiologista, Clínico Geral, Oftalmologista)
+- `nome_medico` (text)
+- `local_clinica` (text)
+- `endereco` (text)
+- `telefone_local` (text)
+- `data_hora` (timestamp with time zone, not null)
+- `preparacao` (text — ex: "Jejum de 12 horas", "Levar exames anteriores")
+- `observacoes` (text — anotações e orientações do médico)
+- `proximo_retorno` (date)
+- `status` (text, not null, default `'agendada'` — opções: `'agendada'`, `'realizada'`, `'cancelada'`)
+- `adicionado_google_agenda` (boolean, default `false`)
+- `created_at` (timestamp with time zone, default `now()`)
+
+## Tabela `documentos_medicos`
+- `id` (uuid, primary key, gerado automaticamente com `gen_random_uuid()`)
+- `user_id` (uuid, not null)
+- `tipo` (text, not null — opções: `'Receita'`, `'Pedido Médico'`, `'Exame'`, `'Laudo'`, `'Outro'`)
+- `titulo` (text, not null — ex: "Pedido de exame de sangue - Dr. Carlos")
+- `data_documento` (date)
+- `medico` (text)
+- `especialidade` (text)
+- `imagem_url` (text — imagem comprimida da receita/pedido ou URL de armazenamento)
+- `texto_extraido` (text — texto lido da foto via OCR ou digitado pelo usuário)
+- `dados_extraidos` (jsonb — dados estruturados como data sugerida, exames, remédios e local)
+- `consulta_id` (uuid, foreign key → `consultas.id` com `ON DELETE SET NULL`)
+- `enviado_google_agenda` (boolean, default `false`)
+- `observacoes` (text)
+- `created_at` (timestamp with time zone, default `now()`)
+
+## Segurança (RLS) e Índices
+- Crie índices em `user_id` nas tabelas `medicamentos`, `registros_doses`, `consultas` e `documentos_medicos`, e um índice composto em `registros_doses (user_id, data_dose)`.
+- Após criar todas as tabelas e relacionamentos, ative o **Row Level Security (RLS)** em todas as 5 tabelas para garantir que cada usuário acesse exclusivamente os seus próprios dados de saúde (políticas de `SELECT`, `INSERT`, `UPDATE` e `DELETE` validando `user_id = auth.uid()`). O Neon Auth está habilitado no banco.
+
+Por fim, confirme que tudo foi criado corretamente listando as tabelas, seus campos e as políticas RLS ativas.

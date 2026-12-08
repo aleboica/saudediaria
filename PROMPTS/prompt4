@@ -1,0 +1,65 @@
+# Prompt 4 — Meus Remédios (Organização Completa de Medicamentos)
+
+Agora vamos criar a tela **Remédios**, onde o usuário (ou familiar) organiza todos os medicamentos que a pessoa está tomando atualmente e também consulta tratamentos já finalizados.
+
+## Tela de Listagem de Remédios
+- Abas claras no topo: **Em uso agora** (padrão) e **Pausados / Finalizados**
+- Campo de busca simples por nome do remédio ou para que serve (ex: *"pressão"*, *"diabetes"*)
+- Botão grande em destaque **"+ Adicionar Remédio"**
+- Cada card de remédio deve exibir de forma muito clara e fácil de ler:
+  - Faixa lateral colorida (`cor_etiqueta`) para identificação visual rápida
+  - **Nome do medicamento** e **dosagem** (ex: *Metformina — 850mg*)
+  - **Forma** (ex: *Comprimido*, *Gotas*)
+  - **Horários do dia** em etiquetas grandes e bem legíveis (ex: `08:00`, `20:00`)
+  - **Frequência** (ex: *Todos os dias*, *Seg, Qua, Sex*) e selo **"Uso contínuo"** ou **"Até DD/MM/AAAA"**
+  - **Instruções** (ex: *"Tomar após o almoço"*)
+  - **Para que serve** (ex: *"Controle de diabetes"*) e **médico que receitou** (quando preenchido)
+- Botões claros em cada card:
+  - **"Editar"** (abre o formulário preenchido para alterar horários, dose ou instruções)
+  - **"Pausar"** / **"Reativar"** (altera `ativo` para `false`/`true` sem apagar o histórico)
+  - **"Excluir"** (com modal de confirmação simples e clara: *"Tem certeza que deseja excluir este remédio?"*)
+- Se não houver medicamentos cadastrados, exibir mensagem acolhedora: *"Nenhum remédio cadastrado ainda. Toque em 'Adicionar Remédio' para começar."*
+
+## Formulário de Cadastro / Edição de Remédio
+Organizar o formulário de forma limpa, espaçada e sem poluição visual (em página dedicada ou etapas simples), com rótulos grandes:
+
+### Bloco 1 — Qual é o remédio?
+- **Nome do remédio** (texto, obrigatório — ex: *Losartana Potássica*)
+- **Dosagem** (texto — ex: *50mg*, *1 comprimido*, *15 gotas*)
+- **Forma** (botões clicáveis grandes: *Comprimido*, *Cápsula*, *Gotas*, *Xarope*, *Injeção*, *Pomada*, *Outro*)
+- **Para que serve / Motivo** (texto livre — ex: *"Pressão alta"*, *"Colesterol"*, ajuda o idoso e o médico a lembrar o motivo do remédio)
+- **Médico que receitou** (texto livre, opcional)
+- **Cor de identificação** (paleta de 6 cores de alto contraste em círculos grandes para o idoso reconhecer cada remédio rapidamente)
+
+### Bloco 2 — Horários e Frequência
+- **Horários do dia** (obrigatório ter pelo menos 1 horário quando não for "Se necessário"):
+  - Permitir adicionar vários horários facilmente (botão **"+ Adicionar horário"**)
+  - Oferecer atalhos rápidos de 1 toque: `07:00`, `08:00`, `12:00`, `18:00`, `20:00`, `22:00` + seletor de hora livre
+  - Mostrar cada horário adicionado como um chip grande com botão `"×"` para remover
+- **Frequência** (seleção única com botões grandes):
+  - *Todos os dias*
+  - *Dias alternados*
+  - *Dias específicos da semana* (se selecionado, abre botões grandes: Dom, Seg, Ter, Qua, Qui, Sex, Sáb)
+  - *Somente se necessário*
+- **Uso contínuo?** (botão Sim / Não)
+  - Se **Não** (tratamento temporário, como antibiótico): exibir campos **Data de início** (padrão hoje) e **Data de término** (ou atalho *"Por quantos dias?"* que calcula a data final automaticamente)
+
+### Bloco 3 — Como tomar
+- **Instruções de uso** com botões rápidos de 1 toque que preenchem ou somam ao texto:
+  - *"Em jejum"*
+  - *"Antes das refeições"*
+  - *"Após as refeições"*
+  - *"Com bastante água"*
+  - *"Antes de dormir"*
+- Campo de texto livre complementar para qualquer orientação especial
+
+## Regras importantes
+- Ao salvar um remédio novo ou editar os horários de um remédio ativo:
+  - Salvar na tabela `medicamentos` vinculado ao `user_id` do usuário logado.
+  - Sincronizar automaticamente as doses de hoje na tabela `registros_doses` para que os novos horários já apareçam na tela **"Hoje"** e passem a disparar o alarme normalmente (sem apagar doses que já foram marcadas como tomadas hoje!).
+- Exibir mensagem de sucesso clara ao salvar e voltar para a lista de remédios.
+- **Responsividade em qualquer aparelho**:
+  - Cards de remédios se adaptam automaticamente (1 coluna no celular, grade fluida em tablets/desktops quando aplicável), com chips de horários quebrando linha suavemente (`flex-wrap`) sem estourar a largura da tela.
+  - No formulário, botões de forma, horários rápidos e dias da semana usam grades responsivas (`grid-cols-2` no celular, `sm:grid-cols-4`/`sm:grid-cols-7` em telas maiores) e botões de salvar/cancelar empilham em largura total no celular e ficam lado a lado no tablet/desktop.
+  - Modal de confirmação de exclusão com rolagem interna (`max-h-[90dvh] overflow-y-auto`) para caber em qualquer tela.
+- Manter o mesmo padrão visual acessível, alto contraste e menu de navegação do aplicativo.

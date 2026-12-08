@@ -1,0 +1,56 @@
+# Prompt 5 — Consultas, Exames e Integração com Google Agenda
+
+Agora vamos criar a tela **Consultas**, para organizar todas as consultas médicas, retornos, exames e vacinas do usuário, com integração direta em 1 clique para o **Google Agenda**.
+
+## Tela de Listagem de Consultas e Exames
+- Abas claras no topo: **Próximas** (padrão, ordenadas da mais próxima para a mais distante) e **Histórico / Realizadas** (ordenadas da mais recente para a mais antiga)
+- Filtro rápido por tipo: *Todos*, *Consulta*, *Exame*, *Retorno*, *Vacina*
+- Botão grande em destaque **"+ Nova Consulta ou Exame"**
+- Cada card deve exibir de forma grande e legível:
+  - Selo colorido do tipo (*Consulta*, *Exame*, *Retorno* ou *Vacina*)
+  - **Data e horário em destaque** (ex: *"Terça, 15/12/2026 às 14:30"*) + contador amigável (*"Amanhã"*, *"Em 5 dias"*)
+  - **Especialidade** e **Nome do médico** (ex: *Cardiologista — Dr. Roberto Silva*)
+  - **Local / Clínica** e **endereço** (com botão clicável **"📍 Abrir no Mapa"** que abre o endereço no Google Maps)
+  - **Telefone da clínica** (com link `tel:` para ligar em 1 toque no celular)
+  - **Preparação** em caixa destacada quando houver (ex: *"⚠️ Jejum de 12 horas — Levar exames anteriores"*)
+  - Selo visual verde **"✓ No Google Agenda"** quando `adicionado_google_agenda = true`
+- Ações grandes e claras em cada card:
+  - **"📅 Colocar no Google Agenda"** (abre o Google Agenda já preenchido)
+  - **"✓ Marcar como realizada"** (para consultas futuras — abre um modal simples para registrar o que o médico falou e opcionalmente já agendar um próximo retorno)
+  - **"Editar"** e **"Excluir"** (com confirmação)
+- Na aba **Histórico / Realizadas**, exibir claramente as **anotações do médico** (`observacoes`) e a data do **próximo retorno**, se houver.
+- Se não houver consultas cadastradas, exibir mensagem clara: *"Nenhuma consulta ou exame cadastrado ainda."*
+
+## Formulário de Nova Consulta / Edição
+Pode ser uma página dedicada ou modal amplo e bem legível com os campos:
+- **Tipo** (botões grandes: *Consulta*, *Exame*, *Retorno*, *Vacina*)
+- **Especialidade / Nome do exame** (campo de texto obrigatório com sugestões clicáveis comuns: *Clínico Geral*, *Cardiologista*, *Endocrinologista*, *Oftalmologista*, *Ortopedista*, *Geriatra*, *Exame de Sangue*, *Raio-X / Imagem*)
+- **Nome do médico** (texto, opcional)
+- **Data** (seletor de data, obrigatório) e **Horário** (seletor de hora, obrigatório)
+- **Local / Clínica / Hospital** (texto)
+- **Endereço** (texto)
+- **Telefone do local** (texto formatado)
+- **Preparação necessária** (sugestões clicáveis: *"Jejum de 8h"*, *"Jejum de 12h"*, *"Levar receitas"*, *"Levar exames anteriores"* + campo livre)
+- **Anotações / Observações** (texto livre — o que levar, sintomas para contar ao médico, ou o que o médico orientou)
+- **Próximo retorno** (data opcional)
+- Checkbox já marcado ou botão de escolha após salvar: **"Salvar e abrir no Google Agenda"**
+
+## Integração Direta com Google Agenda (Sem complicação para o usuário)
+- Criar uma função utilitária reutilizável (que também será usada no Prompt 6 para receitas e pedidos médicos!) que gera o link oficial do Google Agenda:
+  - URL: `https://calendar.google.com/calendar/render?action=TEMPLATE`
+  - Parâmetros preenchidos automaticamente:
+    - `text`: Título claro (ex: `Consulta: Cardiologista - Dr. Roberto Silva`)
+    - `dates`: Data/hora de início e término (duração padrão de 1 hora) formatadas corretamente em UTC (`YYYYMMDDTHHMMSSZ/YYYYMMDDTHHMMSSZ`)
+    - `location`: Local + endereço da clínica
+    - `details`: Texto organizado contendo preparação, telefone da clínica, observações e lembrete gerado pelo Saúde Diária
+- Ao clicar em **"📅 Colocar no Google Agenda"**:
+  1. Abre o link em nova aba / aplicativo do Google Agenda no celular já com tudo preenchido para o usuário só clicar em **Salvar** no Google Agenda.
+  2. Atualiza `adicionado_google_agenda = true` no Neon.
+- Incluir também um botão secundário **"Baixar lembrete (.ics)"** que gera um arquivo `.ics` padrão compatível com qualquer agenda (iPhone/Apple Calendar, Outlook ou Google Agenda).
+
+## Regras importantes
+- Todos os dados salvos e carregados em tempo real no Neon, respeitando o RLS do usuário logado.
+- **Responsividade em qualquer aparelho**:
+  - No celular, os botões de ação do card (Google Agenda, `.ics`, Marcar como realizada, Editar, Excluir) quebram linha de forma organizada com alvos de toque amplos; o botão **Ligar** abre o discador no celular e continua legível no computador; o link **Abrir no Mapa** abre o app Google Maps no celular ou o navegador no computador.
+  - No tablet e computador, os campos do formulário (data/horário, retorno/status) organizam-se em 2 colunas e os modais têm rolagem interna (`max-h-[90dvh] overflow-y-auto`) para nunca cortarem em telas menores ou na horizontal.
+- Manter o design acessível para idosos, botões grandes, alto contraste e o mesmo menu de navegação.

@@ -1,0 +1,19 @@
+{
+  "name": "Saúde Diária",
+  "short_name": "Saúde Diária",
+  "description": "Organize seus remédios, alarmes, consultas, exames e receitas médicas com simplicidade e clareza.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0F766E",
+  "orientation": "portrait-primary",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
